@@ -1,0 +1,165 @@
+﻿@model List<XevInvoices.Models.Invoice>
+@{
+    ViewData["Title"] = "Rejestr Faktur";
+    bool showingActive = ViewBag.IsActive ?? true;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-primary"><i class="bi bi-receipt"></i> Rejestr Faktur</h2>
+
+        <form asp-controller="Invoices" asp-action="Sync" method="post">
+            <button type="submit" class="btn btn-warning shadow-sm">
+                <i class="bi bi-cloud-arrow-down-fill"></i> Pobierz nowe faktury
+            </button>
+        </form>
+    </div>
+
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6">
+            <ul class="nav nav-pills">
+                <li class="nav-item">
+                    <a class="nav-link @(showingActive ? "active" : "")" asp-action="Index" asp-route-isActive="true">
+                        <i class="bi bi-file-earmark-check"></i> Aktywne
+                    </a>
+                </li>
+                <li class="nav-item ms-2">
+                    <a class="nav-link @(!showingActive ? "active bg-secondary" : "text-secondary")" asp-action="Index" asp-route-isActive="false">
+                        <i class="bi bi-archive"></i> Niekatywne
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="col-md-6">
+            <form asp-action="Index" method="get" class="d-flex justify-content-end">
+                <input type="hidden" name="isActive" value="@showingActive.ToString().ToLower()" />
+                <div class="input-group shadow-sm" style="max-width: 350px;">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="Szukaj po numerze..." value="@ViewBag.SearchTerm">
+                    <button class="btn btn-primary" type="submit">Szukaj</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["InfoMessage"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-info-circle-fill"></i> @TempData["InfoMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="BulkDeactivate" method="post" id="bulkForm">
+        <input type="hidden" name="returnToActive" value="@showingActive.ToString().ToLower()" />
+
+        <div class="card shadow-sm border-0">
+            @if (showingActive && Model.Any())
+            {
+                <div class="card-header bg-white py-3 border-bottom">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Czy na pewno chcesz zdezaktywować zaznaczone faktury?');">
+                        <i class="bi bi-trash"></i> Dezaktywuj zaznaczone
+                    </button>
+                </div>
+            }
+
+            <div class="card-body p-0">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            @if (showingActive)
+                            {
+                                <th style="width: 40px;" class="text-center">
+                                    <input class="form-check-input" type="checkbox" id="selectAll">
+                                </th>
+                            }
+                            <th>Data Wystawienia</th>
+                            <th>Nr Faktury</th>
+                            <th class="text-end">Kwota Brutto</th>
+                            <th class="text-center">Status Alokacji</th>
+                            <th class="text-end pe-4">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="@(showingActive ? 6 : 5)" class="text-center p-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                                    <h5>Brak faktur w tym widoku.</h5>
+                                </td>
+                            </tr>
+                        }
+
+                        @foreach (var invoice in Model)
+                        {
+                            <tr>
+                                @if (showingActive)
+                                {
+                                    <td class="text-center">
+                                        <input class="form-check-input invoice-cb" type="checkbox" name="selectedInvoiceIds" value="@invoice.Id">
+                                    </td>
+                                }
+                                <td>@invoice.IssueDate.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <strong>@invoice.InvoiceNumber</strong><br />
+                                    <small class="text-muted">KSeF: @invoice.ExternalId</small>
+                                </td>
+                                <td class="text-end fw-bold">@invoice.TotalAmount.ToString("C")</td>
+                                <td class="text-center">
+                                    @if (invoice.Allocations.Any())
+                                    {
+                                        <span class="badge bg-success rounded-pill px-3 py-2">Rozdzielona</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary rounded-pill px-3 py-2">Brak przypisania</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3">
+                                    @if (showingActive)
+                                    {
+                                        <a asp-action="Allocate" asp-route-id="@invoice.Id" class="btn btn-sm btn-primary me-1">Podziel koszty</a>
+                                        <button type="submit" formmethod="post" asp-action="ToggleStatus" asp-route-id="@invoice.Id" asp-route-makeActive="false" class="btn btn-sm btn-outline-danger" title="Dezaktywuj tę fakturę">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" formmethod="post" asp-action="ToggleStatus" asp-route-id="@invoice.Id" asp-route-makeActive="true" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-arrow-counterclockwise"></i> Przywróć
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function (e) {
+                    const checkboxes = document.querySelectorAll('.invoice-cb');
+                    checkboxes.forEach(function (cb) {
+                        cb.checked = e.target.checked;
+                    });
+                });
+            }
+        });
+    </script>
+}

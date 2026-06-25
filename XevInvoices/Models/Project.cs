@@ -21,6 +21,11 @@
         public string? Description { get; set; }
 
         /// <summary>
+        /// Determines whether the project is currently active and should be considered in invoice allocations and reports.
+        /// </summary>
+        public bool IsActive { get; set; } = true;
+
+        /// <summary>
         /// Gets or sets the collection of invoice allocations associated with this project.
         /// </summary>
         public ICollection<InvoiceAllocation> Allocations { get; set; } = new List<InvoiceAllocation>();

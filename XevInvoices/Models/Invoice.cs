@@ -35,5 +35,10 @@
         /// Gets or sets the collection of project allocations among which this invoice's cost is split.
         /// </summary>
         public ICollection<InvoiceAllocation> Allocations { get; set; } = new List<InvoiceAllocation>();
+
+        /// <summary>
+        /// Determines whether the invoice is currently active and should be considered in calculations and reports.
+        /// </summary>
+        public bool IsActive { get; set; } = true;
     }
 }

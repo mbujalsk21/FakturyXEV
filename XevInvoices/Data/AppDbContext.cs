@@ -18,22 +18,18 @@ namespace XevInvoices.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // 1. Zapewnienie, że ExternalId z API XEV będzie unikalne w całej bazie
             modelBuilder.Entity<Invoice>()
                 .HasIndex(i => i.ExternalId)
                 .IsUnique();
 
-            // 2. Konfiguracja precyzji dla kwoty faktury (maksymalnie 18 cyfr, w tym 2 po przecinku)
             modelBuilder.Entity<Invoice>()
                 .Property(i => i.TotalAmount)
                 .HasPrecision(18, 2);
 
-            // 3. Konfiguracja precyzji dla procentu alokacji (np. 0.1234, czyli 12.34%)
             modelBuilder.Entity<InvoiceAllocation>()
                 .Property(ia => ia.Percentage)
                 .HasPrecision(5, 4);
 
-            // 4. Konfiguracja precyzji dla wyliczonej kwoty alokacji
             modelBuilder.Entity<InvoiceAllocation>()
                 .Property(ia => ia.AllocatedAmount)
                 .HasPrecision(18, 2);
