@@ -1,0 +1,32 @@
+﻿@{
+    ViewData["Title"] = "Pulpit główny";
+}
+
+<div class="text-center mt-5">
+    <h1 class="display-4 text-primary fw-bold">Witamy w KsefFaktury</h1>
+    <p class="lead">Twój system do zarządzania fakturami z KSeF i alokacji kosztów.</p>
+</div>
+
+<div class="row mt-5 justify-content-center">
+    <div class="col-md-4">
+        <div class="card shadow border-0 text-center text-white bg-primary mb-3">
+            <div class="card-body py-5">
+                <i class="bi bi-folder2-open display-1 mb-3"></i>
+                <h3 class="card-title">@ViewBag.ActiveProjects</h3>
+                <p class="card-text fs-5">Aktywnych Projektów</p>
+                <a asp-controller="Projects" asp-action="Index" class="btn btn-light mt-2 fw-bold text-primary">Zarządzaj</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow border-0 text-center text-white bg-success mb-3">
+            <div class="card-body py-5">
+                <i class="bi bi-receipt display-1 mb-3"></i>
+                <h3 class="card-title">@ViewBag.ActiveInvoices</h3>
+                <p class="card-text fs-5">Aktywnych Faktur</p>
+                <a asp-controller="Invoices" asp-action="Index" class="btn btn-light mt-2 fw-bold text-success">Przejdź do rejestru</a>
+            </div>
+        </div>
+    </div>
+</div>

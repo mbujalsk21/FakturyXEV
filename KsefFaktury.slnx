@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="KsefFaktury.Tests/KsefFaktury.Tests.csproj" />
+  <Project Path="KsefFaktury/KsefFaktury.csproj" />
+</Solution>

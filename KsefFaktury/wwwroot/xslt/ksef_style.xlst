@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output method="html" encoding="utf-8" indent="yes"/>
+
+  <xsl:template match="/">
+    <html>
+      <head>
+        <title>Wizualizacja Faktury KSeF</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 30px; background-color: #f4f6f9; color: #333; }
+          .invoice-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; box-shadow: 0 0 10px rgba(0, 0, 0, .15); background-color: #fff; }
+          .header { display: flex; justify-content: space-between; border-bottom: 2px solid #0d6efd; padding-bottom: 10px; margin-bottom: 20px; }
+          .header h1 { color: #0d6efd; margin: 0; font-size: 24px; }
+          .details { margin-bottom: 20px; }
+          .parties { display: flex; justify-content: space-between; margin-bottom: 30px; }
+          .party-box { width: 45%; background: #f8f9fa; padding: 15px; border-radius: 5px; }
+          .party-box h3 { margin-top: 0; color: #0d6efd; font-size: 16px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          table th { background-color: #0d6efd; color: white; padding: 10px; text-align: left; }
+          table td { padding: 10px; border-bottom: 1px solid #ddd; }
+          .total { text-align: right; margin-top: 30px; font-size: 20px; font-weight: bold; color: #198754; }
+          .gov-stamp { text-align: center; margin-top: 40px; font-size: 11px; color: #777; border-top: 1px dashed #ccc; padding-top: 10px; }
+        </style>
+      </head>
+      <body>
+        <div class="invoice-box">
+          <div class="header">
+            <h1>FAKTURA VAT (KSeF)</h1>
+            <div><strong>Numer: </strong> <xsl:value-of select="//P_2"/></div>
+          </div>
+          
+          <div class="details">
+            <div><strong>Data wystawienia: </strong> <xsl:value-of select="//P_1"/></div>
+            <div><strong>Numer KSeF: </strong> <xsl:value-of select="//NumerKSeF"/></div>
+          </div>
+
+          <div class="parties">
+            <div class="party-box">
+              <h3>SPRZEDAWCA</h3>
+              <div><strong><xsl:value-of select="//Podmiot1/DaneIdentyfikacyjne/Nazwa"/></strong></div>
+              <div>NIP: <xsl:value-of select="//Podmiot1/DaneIdentyfikacyjne/NIP"/></div>
+            </div>
+            <div class="party-box">
+              <h3>NABYWCA</h3>
+              <div><strong><xsl:value-of select="//Podmiot2/DaneIdentyfikacyjne/Nazwa"/></strong></div>
+              <div>NIP: <xsl:value-of select="//Podmiot2/DaneIdentyfikacyjne/NIP"/></div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Nazwa towaru / usługi</th>
+                <th>Ilość</th>
+                <th>Cena netto</th>
+                <th>Wartość netto</th>
+              </tr>
+            </thead>
+            <tbody>
+              <xsl:for-each select="//FaWiersz">
+                <tr>
+                  <td><xsl:value-of select="P_7"/></td>
+                  <td><xsl:value-of select="P_8B"/></td>
+                  <td><xsl:value-of select="P_9A"/> PLN</td>
+                  <td><xsl:value-of select="P_11"/> PLN</td>
+                </tr>
+              </xsl:for-each>
+            </tbody>
+          </table>
+
+          <div class="total">
+            RAZEM DO ZAPŁATY: <xsl:value-of select="//P_15"/> PLN
+          </div>
+
+          <div class="gov-stamp">
+            Dokument wygenerowany w ustrukturyzowanym formacie KSeF FA(2). Wizualizacja zinterpretowana przez silnik XslCompiledTransform.
+          </div>
+        </div>
+      </body>
+    </html>
+  </xsl:template>
+</xsl:stylesheet>

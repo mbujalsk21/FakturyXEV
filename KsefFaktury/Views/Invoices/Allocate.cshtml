@@ -1,0 +1,227 @@
+﻿@model KsefFaktury.Models.Invoice
+@{
+    ViewData["Title"] = "Alokacja kosztów";
+    var projects = ViewBag.Projects as List<KsefFaktury.Models.Project> ?? new List<KsefFaktury.Models.Project>();
+    var usedProjectIds = Model.Allocations?.Select(a => a.ProjectId).ToList() ?? new List<int>();
+
+    decimal currentAllocatedFraction = Model.Allocations?.Sum(a => a.Percentage) ?? 0m;
+    decimal remainingFraction = 1.0m - currentAllocatedFraction;
+
+    decimal currentPercent = currentAllocatedFraction * 100m;
+    decimal remainingPercent = remainingFraction * 100m;
+
+    decimal allocatedAmount = Model.Allocations?.Sum(a => a.AllocatedAmount) ?? 0m;
+    decimal remainingAmount = Model.TotalAmount - allocatedAmount;
+}
+
+<div class="container mt-4">
+    <div class="mb-3">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Powrót do rejestru faktur
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Rozdzielana Faktura</h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="text-primary fw-bold">@Model.InvoiceNumber</h4>
+                    <p class="text-muted small mb-3">KSeF ID: <span id="currentKsefId">@Model.ExternalId</span></p>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Data wystawienia:</span>
+                        <strong>@Model.IssueDate.ToString("yyyy-MM-dd")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3 fs-5">
+                        <span>Kwota Brutto:</span>
+                        <strong class="text-dark">@Model.TotalAmount.ToString("C")</strong>
+                    </div>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between fw-bold small mb-1">
+                        <span class="text-success">Rozdysponowano: @currentPercent.ToString("0.##")%</span>
+                        <span class="text-muted">Pozostało: @remainingPercent.ToString("0.##")%</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 22px;">
+                        <div class="progress-bar @(currentPercent >= 100 ? "bg-success" : "bg-primary") fw-bold"
+                             role="progressbar"
+                             style="width: @((int)currentPercent)%;">
+                            @currentPercent.ToString("0.##")%
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between text-muted small">
+                        <span>Przypisano: <strong>@allocatedAmount.ToString("C")</strong></span>
+                        <span>Do rozdania: <strong>@remainingAmount.ToString("C")</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-plus-circle-fill"></i> Przypisz część do projektu</h6>
+                </div>
+                <div class="card-body">
+                    @if (remainingFraction <= 0)
+                    {
+                        <div class="alert alert-success mb-0 text-center py-4">
+                            <i class="bi bi-check-circle-fill fs-1 d-block mb-2"></i>
+                            <strong>100% kosztów rozdzielone!</strong><br />
+                            <small>Ta faktura została w pełni zamknięta.</small>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="AddAllocation" method="post">
+                            <input type="hidden" name="invoiceId" value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Projekt docelowy</label>
+                                <select name="projectId" class="form-select" required>
+                                    <option value="">-- wybierz aktywny projekt --</option>
+                                    @foreach (var p in projects.Where(p => p.IsActive && !usedProjectIds.Contains(p.Id)))
+                                    {
+                                        <option value="@p.Id">@p.Name</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Procent kosztów</label>
+                                <div class="input-group">
+                                    <input type="number"
+                                           name="percentage"
+                                           class="form-control"
+                                           placeholder="np. 50"
+                                           min="0.01"
+                                           max="@remainingPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                           step="0.01"
+                                           required />
+                                    <span class="input-group-text bg-light">%</span>
+                                </div>
+                                <div class="form-text">Możesz przypisać maksymalnie: <strong>@remainingPercent.ToString("0.##")%</strong></div>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100 fw-bold">
+                                <i class="bi bi-check2"></i> Zatwierdź przypisanie
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill"></i> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i> @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark"><i class="bi bi-pie-chart-fill text-primary"></i> Historia podziału</h5>
+
+                    <div class="input-group input-group-sm" style="max-width: 250px;">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" id="liveAllocationSearch" class="form-control border-start-0 bg-light" placeholder="Filtruj tabelę..." autocomplete="off">
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Projekt docelowy</th>
+                                <th class="text-center">Udział (%)</th>
+                                <th class="text-end">Przeliczona kwota</th>
+                                <th style="width: 50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Allocations == null || !Model.Allocations.Any())
+                            {
+                                <tr id="emptyRowPlaceholder">
+                                    <td colspan="4" class="text-center p-5 text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        Faktura nie została jeszcze powiązana z żadnym projektem.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in Model.Allocations)
+                                {
+                                    <tr class="allocation-row"
+                                        data-project="@(item.Project?.Name.ToLower() ?? "")"
+                                        data-ksef="@Model.ExternalId.ToLower()"
+                                        data-invnum="@Model.InvoiceNumber.ToLower()">
+                                        <td>
+                                            <span class="fw-bold fs-6 text-dark d-block">@item.Project?.Name</span>
+                                            <small class="text-muted">@item.Project?.Description</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-info text-dark rounded-pill px-3 py-2 fs-6">
+                                                @((item.Percentage * 100m).ToString("0.##"))%
+                                            </span>
+                                        </td>
+                                        <td class="text-end fw-bold text-success fs-6">
+                                            @item.AllocatedAmount.ToString("C")
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <form asp-action="DeleteAllocation" method="post" class="d-inline" onsubmit="return confirm('Czy na pewno chcesz usunąć to przypisanie? Środki wrócą do puli faktury.');">
+                                                <input type="hidden" name="allocationId" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Usuń to przypisanie">
+                                                    <i class="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const searchInput = document.getElementById("liveAllocationSearch");
+            const rows = document.querySelectorAll(".allocation-row");
+
+            if (searchInput) {
+                searchInput.addEventListener("input", function (e) {
+                    const phrase = e.target.value.toLowerCase().trim();
+
+                    rows.forEach(row => {
+                        const projName = row.getAttribute("data-project");
+                        const ksefNum = row.getAttribute("data-ksef");
+                        const invNum = row.getAttribute("data-invnum");
+
+                        if (projName.includes(phrase) || ksefNum.includes(phrase) || invNum.includes(phrase)) {
+                            row.style.display = "";
+                        } else {
+                            row.style.display = "none";
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+}
